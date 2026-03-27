@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🍑 중요한 엉덩이 찾기
 
-## Getting Started
+> 그로스 스쿼드가 지금 집중해야 할 유저 세그먼트를 즉시 찾아드립니다.
 
-First, run the development server:
+**배포 URL**: https://segment-compass.vercel.app
+
+---
+
+## 왜 만들었나요?
+
+그로스 스쿼드는 매 플래닝마다 같은 질문을 반복합니다.
+
+> "이번 스프린트에서 어떤 유저를 타겟으로 솔루션을 설계해야 하지?"
+
+유저 인터뷰, CS 로그, 앰플리튜드 데이터가 쌓여있지만, 이를 종합해 **스쿼드 목표와 연결된 세그먼트 우선순위**를 도출하는 데 시간이 걸립니다. 이 도구는 그 과정을 AI로 자동화합니다.
+
+---
+
+## 어떻게 쓰나요?
+
+1. **전사 목표 / 스쿼드 목표** 입력
+2. **이번 플래닝 문제 맥락** 서술 (자유 형식)
+3. **유저 데이터** 붙여넣기 (선택 — 인터뷰, CS, 앰플리튜드 등)
+4. **분류 관점** 선택 (지속동기 / 최종목적 / 하위목적 / 행동동기 / 전환블로커)
+5. **"중요한 엉덩이 찾기 시작"** 클릭
+
+→ AI가 유저 세그먼트를 분석하고, **지금 집중해야 할 유저 세그먼트 TOP 3**를 우선순위와 근거와 함께 제시합니다.
+→ 결과는 **Notion에 바로 저장** 가능합니다.
+
+---
+
+## 분석 프레임워크
+
+Claude Sonnet 4.6 기반 세그먼트 분석 에이전트가 다음 관점을 적용합니다:
+
+| 관점 | 설명 |
+|------|------|
+| 지속 동기 | 불편해도 계속 사용하는 이유 |
+| 최종 목적 | 제품으로 얻고 싶은 구체적 결과물 |
+| 하위 목적 | 최종 목적까지 가는 단계별 과제 |
+| 행동 동기 | 같은 목적이어도 이 행동을 선택한 이유 |
+| 전환 블로커 | 제품 경험 중 물리적 허들 |
+
+JTBD(Jobs To Be Done) 프레임워크를 결합해 각 세그먼트의 핵심 Job, Pain Points, 의사결정 기준을 도출합니다.
+
+---
+
+## 결과물 구성
+
+- **우선 타겟 세그먼트 TOP 3** — 전략적 중요도 + 실행 난이도 기반 랭킹
+- **유저 유형 구조** — 역할 / 두려움 / 기대 / 최종 목적
+- **관점별 세그먼트 상세** — 규모 추정 / JTBD / Pain Points / 의사결정 기준
+- **인구통계 의사결정 기준** — 연령, 직업상태, 경제적 자립도 기준 인사이트
+- **셀프 검토** — AI의 분석 한계 및 추가 검증 제안
+- **Notion 저장** — 분석 결과를 팀 DB에 직접 저장
+
+---
+
+## 기술 스택
+
+- **Frontend**: Next.js 16, TypeScript, Tailwind CSS
+- **AI**: Claude Sonnet 4.6 (`claude-sonnet-4-6`) via Anthropic SDK
+- **Design System**: TeamSparta Stack (deepRed primary `#F75A54`)
+- **DB**: Notion API
+- **배포**: Vercel
+
+---
+
+## 로컬 실행
 
 ```bash
+git clone <repo>
+cd segment-compass
+npm install
+
+# .env.local 생성
+ANTHROPIC_API_KEY=your_key
+NOTION_TOKEN=your_token
+NOTION_DB_ID=your_db_id
+
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

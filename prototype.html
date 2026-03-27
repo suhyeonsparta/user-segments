@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🍑 중요한 엉덩이 찾기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Stack Design System Tokens — deepRed primary */
+    :root {
+      --bg-default: #FFFFFF;
+      --bg-subtle: #F6F9FA;
+      --text-primary: #141617;
+      --text-secondary: #3A3E41;
+      --text-tertiary: #5F666B;
+      --text-quaternary: #9DA7AE;
+      --line: #E4EBF0;
+      --line-subtle: #F2F6F8;
+      --brand: #F75A54;       /* deepRed[50] — Stack primary */
+      --brand-subtle: #FFF5F4;
+      --brand-medium: #FFBBB9;
+      --brand-dark: #8B1A17;
+      --neutral-80: #3A3E41;
+      --neutral-90: #25282A;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Segoe UI', sans-serif; background: var(--bg-subtle); }
+    .page { display: none; }
+    .page.active { display: flex; flex-direction: column; }
+
+    /* 칩 선택 상태 */
+    .chip { border: 2px solid var(--line); background: var(--bg-default); }
+    .chip.selected { border-color: var(--brand); background: var(--brand-subtle); }
+    .chip.selected .chip-label { color: var(--brand-dark); }
+
+    /* 카드 */
+    .card { background: var(--bg-default); border: 1px solid var(--line); border-radius: 16px; }
+
+    /* CTA 버튼 */
+    .btn-primary {
+      background: var(--brand);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      font-weight: 700;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: #E84742; }
+    .btn-secondary {
+      background: var(--bg-default);
+      color: var(--text-primary);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: var(--bg-subtle); }
+    .btn-dark {
+      background: var(--neutral-80);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    /* 텍스트에어리어 */
+    textarea, input {
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--bg-default);
+    }
+    textarea:focus, input:focus { border-color: var(--brand); }
+    textarea { resize: none; }
+    textarea::placeholder, input::placeholder { color: var(--text-quaternary); }
+
+    /* 우선순위 카드 */
+    .rank-1 { border-top: 3px solid #F75A54; }
+    .rank-2 { border-top: 3px solid #9DA7AE; }
+    .rank-3 { border-top: 3px solid #C7D2D8; }
+
+    /* fit badge */
+    .fit-high { background: #F5FFF5; color: #185218; }
+    .fit-mid  { background: #FFF9F0; color: #874D00; }
+    .fit-low  { background: #FFF8F7; color: #941103; }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--brand);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+    .goal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--brand-subtle);
+      color: var(--brand-dark);
+      border: 1px solid var(--brand-medium);
+    }
+
+    /* 로딩 화면 */
+    #page-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: linear-gradient(160deg, #FFF5F4 0%, #FFFFFF 60%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+    }
+    #page-loading.active { display: flex; }
+
+    .loading-mascot {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #F75A54 0%, #FF8B87 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 56px;
+      margin-bottom: 32px;
+      animation: bounce 1.2s ease-in-out infinite;
+      box-shadow: 0 8px 32px rgba(247,90,84,0.25);
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-12px) scale(1.04); }
+    }
+    .loading-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .loading-copy {
+      font-size: 15px;
+      color: var(--text-tertiary);
+      text-align: center;
+      min-height: 24px;
+      transition: opacity 0.4s;
+    }
+    .loading-dots {
+      display: flex;
+      gap: 8px;
+      margin-top: 32px;
+    }
+    .loading-dots span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--brand);
+      animation: dot-bounce 1.2s ease-in-out infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dot-bounce {
+      0%, 100% { transform: translateY(0); opacity: 0.3; }
+      50% { transform: translateY(-6px); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- 로딩 오버레이 -->
+<!-- ============================================================ -->
+<div id="page-loading">
+  <div class="loading-mascot">🍑</div>
+  <p class="loading-title">중요한 엉덩이 찾는 중</p>
+  <p class="loading-copy" id="loading-copy">그로스 스쿼드의 중요한 엉덩이를 찾고 있습니다...</p>
+  <div class="loading-dots">
+    <span></span><span></span><span></span>
+  </div>
+  <p style="font-size:12px; color:var(--text-quaternary); margin-top:24px;">약 15~30초 소요됩니다</p>
+</div>
+
+<!-- ============================================================ -->
+<!-- PAGE 1: 입력 페이지 -->
+<!-- ============================================================ -->
+<div id="page-input" class="page active min-h-screen">
+
+  <!-- 헤더 -->
+  <header style="background:var(--bg-default); border-bottom:1px solid var(--line);" class="px-6 py-4 sticky top-0 z-10">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🍑</span>
+          <div>
+            <h1 style="font-size:18px; font-weight:800; color:var(--text-primary); line-height:1.2;">중요한 엉덩이 찾기</h1>
+            <p style="font-size:11px; color:var(--text-tertiary); font-weight:500;">그로스 스쿼드 · 유저 세그먼트 우선순위</p>
+          </div>
+        </div>
+      </div>
+      <span class="goal-badge">🎯 그로스 스쿼드</span>
+    </div>
+  </header>
+
+  <!-- Hero 카피 -->
+  <div style="background: linear-gradient(135deg, var(--brand-subtle) 0%, #FFF0EF 100%); border-bottom:1px solid var(--brand-medium);" class="px-6 py-8">
+    <div class="max-w-3xl mx-auto">
+      <p style="font-size:24px; font-weight:800; color:var(--text-primary); line-height:1.35;">
+        지금 가장 중요한<br/>엉덩이는 누구인가? 🍑
+      </p>
+      <p style="font-size:14px; color:var(--text-tertiary); margin-top:8px;">
+        스쿼드 목표와 문제 맥락을 입력하면,<br/>지금 집중해야 할 유저 세그먼트를 찾아드립니다.
+      </p>
+    </div>
+  </div>
+
+  <div class="max-w-3xl mx-auto px-6 py-8 space-y-5">
+
+    <!-- 목표 설정 (2열) -->
+    <div class="card p-6">
+      <p class="section-label">🏆 목표 설정</p>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label style="font-size:13px; font-weight:600; color:var(--text-secondary);" class="block mb-2">
+            전사 목표
+          </label>
+          <input id="company-goal" placeholder="예) MAU 50만 달성, 유료 전환율 15% 이상" />
+        </div>
+        <div>
+          <label style="font-size:13px; font-weight:600; color:var(--text-secondary);" class="block mb-2">
+            그로스 스쿼드 목표
+          </label>
+          <input id="squad-goal" placeholder="예) 체험 → 수강 전환율 30% → 35% 향상" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 문제 맥락 -->
+    <div class="card p-6">
+      <label class="block mb-3">
+        <p class="section-label">🔍 이번 플래닝 문제</p>
+        <span style="font-size:13px; font-weight:600; color:var(--text-secondary);">
+          문제 맥락 <span style="color:var(--brand);">*</span>
+        </span>
+        <span style="display:block; font-size:12px; color:var(--text-quaternary); margin-top:3px;">
+          어떤 상황인지, 어떤 결정이 필요한지 자유롭게 입력해주세요.
+        </span>
+      </label>
+      <textarea id="problem-context" rows="5" placeholder="예) 수강신청 전환율이 낮아지고 있어. 특히 체험 → 결제 단계에서 이탈이 많은데, 어떤 유저를 중심으로 솔루션을 설계해야 할지 결정이 어려워."></textarea>
+    </div>
+
+    <!-- 유저 데이터 -->
+    <div class="card p-6">
+      <label class="block mb-3">
+        <p class="section-label">📊 유저 데이터 (선택)</p>
+        <span style="font-size:13px; font-weight:600; color:var(--text-secondary);">인터뷰 / CS / 앰플리튜드 / 구글시트</span>
+        <span style="display:block; font-size:12px; color:var(--text-quaternary); margin-top:3px;">
+          없어도 분석 가능합니다. 데이터가 있을수록 정확도가 높아집니다.
+        </span>
+      </label>
+      <textarea id="user-data" rows="4" placeholder="데이터를 여기에 붙여넣어주세요."></textarea>
+    </div>
+
+    <!-- 분류 관점 -->
+    <div class="card p-6">
+      <p class="section-label">🔬 분류 관점</p>
+      <p style="font-size:13px; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">어떤 방식으로 세그먼트를 나눌까요?</p>
+      <p style="font-size:12px; color:var(--text-quaternary); margin-bottom:16px;">복수 선택 가능 · 전체 선택 시 AI가 가장 적합한 관점을 골라 분석합니다.</p>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" id="chips">
+        <button class="chip selected text-left px-4 py-3 rounded-xl" onclick="toggleChip(this)">
+          <span class="chip-label block text-sm font-semibold">✓ 지속 동기</span>
+          <span style="font-size:12px; color:var(--text-quaternary);" class="block mt-0.5">불편해도 계속 하는 이유</span>
+        </button>
+        <button class="chip selected text-left px-4 py-3 rounded-xl" onclick="toggleChip(this)">
+          <span class="chip-label block text-sm font-semibold">✓ 최종 목적</span>
+          <span style="font-size:12px; color:var(--text-quaternary);" class="block mt-0.5">제품으로 얻고 싶은 구체적 결과물</span>
+        </button>
+        <button class="chip selected text-left px-4 py-3 rounded-xl" onclick="toggleChip(this)">
+          <span class="chip-label block text-sm font-semibold">✓ 하위 목적</span>
+          <span style="font-size:12px; color:var(--text-quaternary);" class="block mt-0.5">목적까지 가는 단계별 과제</span>
+        </button>
+        <button class="chip selected text-left px-4 py-3 rounded-xl" onclick="toggleChip(this)">
+          <span class="chip-label block text-sm font-semibold">✓ 행동 동기</span>
+          <span style="font-size:12px; color:var(--text-quaternary);" class="block mt-0.5">같은 목적이어도 이 행동을 선택한 이유</span>
+        </button>
+        <button class="chip selected text-left px-4 py-3 rounded-xl" onclick="toggleChip(this)">
+          <span class="chip-label block text-sm font-semibold">✓ 전환 블로커</span>
+          <span style="font-size:12px; color:var(--text-quaternary);" class="block mt-0.5">제품 경험 중 물리적 허들</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <button type="button" class="btn-primary w-full py-4 text-base flex items-center justify-center gap-2" onclick="startAnalysis()">
+      🍑 중요한 엉덩이 찾기 시작
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- PAGE 2: 결과 페이지 -->
+<!-- ============================================================ -->
+<div id="page-result" class="page min-h-screen">
+
+  <!-- 헤더 -->
+  <header style="background:var(--bg-default); border-bottom:1px solid var(--line);" class="px-6 py-4 sticky top-0 z-10">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">🍑</span>
+        <div>
+          <h1 style="font-size:16px; font-weight:800; color:var(--text-primary);">중요한 엉덩이 찾기</h1>
+          <p style="font-size:11px; color:var(--text-tertiary);">수강신청 전환율 하락 — 체험 → 결제 이탈 문제</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn-dark px-4 py-2 text-sm cursor-pointer">Notion 저장</button>
+        <button class="btn-secondary px-4 py-2 text-sm cursor-pointer" onclick="showInput()">다시 찾기</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 목표 컨텍스트 배너 -->
+  <div style="background: linear-gradient(135deg, var(--brand-subtle) 0%, #FFF0EF 100%); border-bottom:1px solid var(--brand-medium);" class="px-6 py-4">
+    <div class="max-w-4xl mx-auto flex flex-wrap gap-3 items-center">
+      <span style="font-size:12px; color:var(--text-tertiary); font-weight:500;">📌 목표 맥락</span>
+      <span class="goal-badge">전사: MAU 50만 달성</span>
+      <span class="goal-badge">스쿼드: 전환율 30→35%</span>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto px-6 py-8 space-y-8">
+
+    <!-- 오늘의 타겟 TOP 3 -->
+    <section>
+      <p class="section-label">🎯 오늘 집중해야 할 엉덩이</p>
+      <h2 style="font-size:18px; font-weight:800; color:var(--text-primary); margin-bottom:16px;">우선 타겟 세그먼트 TOP 3</h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+
+        <div class="card rank-1 p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span style="font-size:22px;">🥇</span>
+            <span style="font-size:13px; font-weight:700; color:var(--text-primary);">결과 확신 부족형</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-tertiary); margin-bottom:12px; line-height:1.5;">수강 후 실제 취업·성과로 이어질지 확신이 없어 결제를 망설이는 유저</p>
+          <div style="font-size:11px; color:var(--brand-dark); background:var(--brand-subtle); border:1px solid var(--brand-medium); border-radius:8px; padding:8px 10px; line-height:1.5;">
+            <strong>Why 지금?</strong> 전사 MAU 목표와 스쿼드 전환율 목표 모두에 직결. 전환 의지 있으나 확신 트리거 부재.
+          </div>
+          <div class="mt-3 flex gap-1 flex-wrap">
+            <span style="font-size:11px; background:var(--bg-subtle); color:var(--text-tertiary); padding:2px 8px; border-radius:99px;">~45% 추정</span>
+            <span style="font-size:11px; background:#F5FFF5; color:#185218; padding:2px 8px; border-radius:99px;">실행 쉬움</span>
+          </div>
+        </div>
+
+        <div class="card rank-2 p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span style="font-size:22px;">🥈</span>
+            <span style="font-size:13px; font-weight:700; color:var(--text-primary);">비교 탐색형</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-tertiary); margin-bottom:12px; line-height:1.5;">여러 교육 플랫폼을 동시에 검토 중이며 차별점을 발견하지 못해 이탈</p>
+          <div style="font-size:11px; color:var(--brand-dark); background:var(--brand-subtle); border:1px solid var(--brand-medium); border-radius:8px; padding:8px 10px; line-height:1.5;">
+            <strong>Why 지금?</strong> 매출 전환에 직결. 스쿼드 전환율 개선 핵심 레버. 차별화 가치 노출로 해결 가능.
+          </div>
+          <div class="mt-3 flex gap-1 flex-wrap">
+            <span style="font-size:11px; background:var(--bg-subtle); color:var(--text-tertiary); padding:2px 8px; border-radius:99px;">~30% 추정</span>
+            <span style="font-size:11px; background:#FFF9F0; color:#874D00; padding:2px 8px; border-radius:99px;">실행 중간</span>
+          </div>
+        </div>
+
+        <div class="card rank-3 p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span style="font-size:22px;">🥉</span>
+            <span style="font-size:13px; font-weight:700; color:var(--text-primary);">예산 제약형</span>
+          </div>
+          <p style="font-size:12px; color:var(--text-tertiary); margin-bottom:12px; line-height:1.5;">수강 의지는 있으나 수강료와 가처분 소득 간 괴리로 전환이 막힌 유저</p>
+          <div style="font-size:11px; color:var(--brand-dark); background:var(--brand-subtle); border:1px solid var(--brand-medium); border-radius:8px; padding:8px 10px; line-height:1.5;">
+            <strong>Why 지금?</strong> 정책(할부/장학금) 노출로 단기 전환 가능하나 구조적 해결 필요.
+          </div>
+          <div class="mt-3 flex gap-1 flex-wrap">
+            <span style="font-size:11px; background:var(--bg-subtle); color:var(--text-tertiary); padding:2px 8px; border-radius:99px;">~25% 추정</span>
+            <span style="font-size:11px; background:#FFF8F7; color:#941103; padding:2px 8px; border-radius:99px;">실행 어려움</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 유저 이해하기 -->
+    <section>
+      <p class="section-label">🧠 유저 이해하기</p>
+      <h2 style="font-size:18px; font-weight:800; color:var(--text-primary); margin-bottom:4px;">사용자는 왜 이런 행동을 하는가?</h2>
+      <p style="font-size:13px; color:var(--text-tertiary); margin-bottom:16px;">유저 유형별 역할 · 두려움 · 기대 · 최종 목적</p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="card p-5">
+          <p style="font-size:14px; font-weight:700; color:var(--text-primary); margin-bottom:12px;">전환 의향 보유 유저</p>
+          <dl class="space-y-2" style="font-size:13px;">
+            <div><dt style="color:var(--text-quaternary); display:inline;">역할 </dt><dd style="color:var(--text-secondary); display:inline;">체험 완료 후 결제 여부를 검토 중인 잠재 수강생</dd></div>
+            <div><dt style="color:var(--text-quaternary); display:inline;">두려움 </dt><dd style="color:var(--text-secondary); display:inline;">수강료 지불 후 기대한 결과가 나오지 않는 상황</dd></div>
+            <div><dt style="color:var(--text-quaternary); display:inline;">기대 </dt><dd style="color:var(--text-secondary); display:inline;">체험에서 경험한 학습 방식이 실제에서도 유지</dd></div>
+            <div><dt style="color:var(--text-quaternary); display:inline;">최종 목적 </dt><dd style="color:var(--text-secondary); display:inline;">취업/커리어 전환에 실질 기여하는 스킬 습득</dd></div>
+          </dl>
+          <div style="margin-top:12px; background:#FFFBF0; border:1px solid #FFE4A0; border-radius:10px; padding:10px 12px;">
+            <p style="font-size:11px; color:#92621A; font-weight:700; margin-bottom:4px;">💡 예상치 못한 인사이트</p>
+            <p style="font-size:12px; color:#7A5019; line-height:1.5;">결제 버튼 클릭 후 이탈한 유저의 40%가 3일 내 재방문. 결제 의사는 있으나 확신 트리거가 없어 이탈.</p>
+          </div>
+        </div>
+        <div class="card p-5">
+          <p style="font-size:14px; font-weight:700; color:var(--text-primary); margin-bottom:12px;">체험 미전환 유저</p>
+          <dl class="space-y-2" style="font-size:13px;">
+            <div><dt style="color:var(--text-quaternary); display:inline;">역할 </dt><dd style="color:var(--text-secondary); display:inline;">체험 참여 후 결정을 내리지 못하고 이탈한 유저</dd></div>
+            <div><dt style="color:var(--text-quaternary); display:inline;">두려움 </dt><dd style="color:var(--text-secondary); display:inline;">잘못된 선택으로 시간과 비용을 낭비하는 것</dd></div>
+            <div><dt style="color:var(--text-quaternary); display:inline;">기대 </dt><dd style="color:var(--text-secondary); display:inline;">결제 전에 충분한 확인 수단이 제공되길 원함</dd></div>
+            <div><dt style="color:var(--text-quaternary); display:inline;">최종 목적 </dt><dd style="color:var(--text-secondary); display:inline;">자신의 상황에 맞는 최적의 학습 경로 확인</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- 관점별 세그먼트 -->
+    <section>
+      <p class="section-label">⚡ 관점별 세그먼트 분석</p>
+      <h2 style="font-size:18px; font-weight:800; color:var(--text-primary); margin-bottom:16px;">의사결정 기준별 분류</h2>
+      <div class="space-y-5">
+
+        <div>
+          <p style="font-size:12px; font-weight:700; color:var(--brand); margin-bottom:10px; padding:0 4px;"># 행동동기 관점</p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="card p-5">
+              <div class="flex items-start justify-between mb-2">
+                <p style="font-size:13px; font-weight:700; color:var(--text-primary);">결과 확신 부족형</p>
+                <span class="fit-mid" style="font-size:11px; padding:2px 8px; border-radius:99px; font-weight:600;">Fit 중간</span>
+              </div>
+              <p style="font-size:12px; color:var(--text-tertiary); margin-bottom:10px;">수강 결과 불확실성으로 결제를 유보하는 유저 그룹</p>
+              <div style="font-size:12px; color:var(--text-secondary);" class="space-y-1.5">
+                <div><span style="color:var(--text-quaternary);">규모 </span>전체 이탈 유저의 약 45%</div>
+                <div><span style="color:var(--text-quaternary);">JTBD </span>수강 전 결과를 확인 → 실패 리스크 제거 후 결제</div>
+                <div>
+                  <span style="color:var(--text-quaternary);">Pain</span>
+                  <ul style="margin-top:4px; padding-left:12px;" class="space-y-0.5">
+                    <li>수료 후 취업률 데이터 찾기 어려움</li>
+                    <li>수강생 후기 신뢰도 낮음</li>
+                    <li>환불 정책 확인 경로 불명확</li>
+                  </ul>
+                </div>
+                <div style="padding-top:8px; border-top:1px solid var(--line-subtle);">
+                  <span style="color:var(--text-quaternary);">의사결정 기준 </span>"이 금액을 썼을 때 얻는 게 확실한가" 증명 시 결제
+                </div>
+              </div>
+            </div>
+            <div class="card p-5">
+              <div class="flex items-start justify-between mb-2">
+                <p style="font-size:13px; font-weight:700; color:var(--text-primary);">비교 탐색형</p>
+                <span class="fit-high" style="font-size:11px; padding:2px 8px; border-radius:99px; font-weight:600;">Fit 높음</span>
+              </div>
+              <p style="font-size:12px; color:var(--text-tertiary); margin-bottom:10px;">여러 플랫폼 동시 비교 후 최적 옵션 선택하려는 유저 그룹</p>
+              <div style="font-size:12px; color:var(--text-secondary);" class="space-y-1.5">
+                <div><span style="color:var(--text-quaternary);">규모 </span>전체 이탈 유저의 약 30%</div>
+                <div><span style="color:var(--text-quaternary);">JTBD </span>여러 선택지 중 나에게 가장 맞는 교육 찾기</div>
+                <div>
+                  <span style="color:var(--text-quaternary);">Pain</span>
+                  <ul style="margin-top:4px; padding-left:12px;" class="space-y-0.5">
+                    <li>타 플랫폼 대비 차별점 비가시적</li>
+                    <li>커리큘럼 상세 비교 어려운 구조</li>
+                  </ul>
+                </div>
+                <div style="padding-top:8px; border-top:1px solid var(--line-subtle);">
+                  <span style="color:var(--text-quaternary);">의사결정 기준 </span>"여기가 나에게 더 적합한 이유" 발견 시 전환
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p style="font-size:12px; font-weight:700; color:var(--brand); margin-bottom:10px; padding:0 4px;"># 전환블로커 관점</p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="card p-5">
+              <div class="flex items-start justify-between mb-2">
+                <p style="font-size:13px; font-weight:700; color:var(--text-primary);">예산 제약형</p>
+                <span class="fit-low" style="font-size:11px; padding:2px 8px; border-radius:99px; font-weight:600;">Fit 낮음</span>
+              </div>
+              <p style="font-size:12px; color:var(--text-tertiary); margin-bottom:10px;">수강 의지 있으나 수강료 ↔ 가처분소득 괴리로 블로킹</p>
+              <div style="font-size:12px; color:var(--text-secondary);" class="space-y-1.5">
+                <div><span style="color:var(--text-quaternary);">규모 </span>전체 이탈 유저의 약 25%</div>
+                <div><span style="color:var(--text-quaternary);">JTBD </span>경제적 부담 없이 원하는 교육 수강</div>
+                <div>
+                  <span style="color:var(--text-quaternary);">Pain</span>
+                  <ul style="margin-top:4px; padding-left:12px;" class="space-y-0.5">
+                    <li>할부/분할 결제 옵션 비가시적</li>
+                    <li>장학금·할인 정책 존재 모르는 경우 多</li>
+                  </ul>
+                </div>
+                <div style="padding-top:8px; border-top:1px solid var(--line-subtle);">
+                  <span style="color:var(--text-quaternary);">의사결정 기준 </span>월 납입액이 가처분 소득 내 수용 가능한지 여부
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 인구통계 -->
+    <section>
+      <p class="section-label">📊 인구통계 의사결정 기준</p>
+      <div class="card p-6 space-y-3">
+        <div style="font-size:13px;"><span style="font-weight:700; color:var(--text-primary);">연령 (20대 초반 vs 후반): </span><span style="color:var(--text-secondary);">초반은 '빠른 취업', 후반은 '커리어 방향 전환 가능성'이 주요 기준.</span></div>
+        <div style="font-size:13px;"><span style="font-weight:700; color:var(--text-primary);">직업 상태 (재직자 vs 취준생): </span><span style="color:var(--text-secondary);">재직자는 학습 시간 확보 여부가 핵심. 취준생은 결과 보장이 최우선.</span></div>
+        <div style="font-size:13px;"><span style="font-weight:700; color:var(--text-primary);">경제적 자립도: </span><span style="color:var(--text-secondary);">독립 유저는 환불 정책 민감, 의존 상태 유저는 총액보다 월 납입액이 결정 기준.</span></div>
+      </div>
+    </section>
+
+    <!-- 셀프 검토 -->
+    <section>
+      <p class="section-label">🔍 셀프 검토</p>
+      <div style="background:#FFFBF0; border:1px solid #FFE4A0; border-radius:16px; padding:20px;">
+        <p style="font-size:13px; color:#7A5019; line-height:1.7;">
+          유저 데이터 없이 문제 맥락만으로 도출했으므로, 실제 체험 → 결제 이탈 유저의 인터뷰 또는 CS 로그를 반영하면 정확도가 크게 향상됩니다.
+        </p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // 로딩 카피 로테이션
+  const loadingCopies = [
+    "그로스 스쿼드의 중요한 엉덩이를 찾고 있습니다...",
+    "누구의 엉덩이가 가장 중요한가?",
+    "유저 세그먼트를 분류하는 중...",
+    "우선순위를 계산하는 중...",
+    "JTBD 프레임워크를 적용하는 중...",
+    "거의 다 찾았습니다! 🍑",
+  ];
+  let copyInterval = null;
+
+  function startLoadingCopy() {
+    let i = 0;
+    const el = document.getElementById('loading-copy');
+    el.textContent = loadingCopies[0];
+    copyInterval = setInterval(() => {
+      i = (i + 1) % loadingCopies.length;
+      el.style.opacity = 0;
+      setTimeout(() => {
+        el.textContent = loadingCopies[i];
+        el.style.opacity = 1;
+      }, 300);
+    }, 2500);
+  }
+
+  function toggleChip(el) {
+    el.classList.toggle('selected');
+    const label = el.querySelector('.chip-label');
+    if (el.classList.contains('selected')) {
+      if (!label.textContent.startsWith('✓')) label.textContent = '✓ ' + label.textContent;
+    } else {
+      label.textContent = label.textContent.replace('✓ ', '');
+    }
+  }
+
+  function startAnalysis() {
+    // 로딩 화면 표시 (프로토타입이라 2.5초 후 결과로)
+    document.getElementById('page-loading').classList.add('active');
+    startLoadingCopy();
+    setTimeout(() => {
+      document.getElementById('page-loading').classList.remove('active');
+      if (copyInterval) { clearInterval(copyInterval); copyInterval = null; }
+      showResult();
+    }, 3000);
+  }
+
+  function showResult() {
+    document.getElementById('page-input').classList.remove('active');
+    document.getElementById('page-result').classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function showInput() {
+    document.getElementById('page-result').classList.remove('active');
+    document.getElementById('page-input').classList.add('active');
+    window.scrollTo(0, 0);
+  }
+</script>
+</body>
+</html>
